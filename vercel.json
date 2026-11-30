@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "regions": ["fra1"],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "same-origin" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/", "destination": "/screen.html" },
+    { "source": "/screen", "destination": "/screen.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/vote/cle", "destination": "/vote.html" },
+    { "source": "/vote/sle", "destination": "/vote.html" },
+    { "source": "/api/screen", "destination": "/api/voting?route=api/screen" },
+    { "source": "/api/vote/:section", "destination": "/api/voting?route=api/vote/:section" },
+    { "source": "/api/admin/:action", "destination": "/api/voting?route=api/admin/:action" },
+    { "source": "/qr/:image", "destination": "/api/voting?route=qr/:image" }
+  ]
+}

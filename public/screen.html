@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f3">
+  <title>Traffic Light Question · Live Screen</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/screen.js"></script>
+</head>
+<body class="screen-page">
+  <main class="wide-art show-art" data-section="CLE">
+    <img class="desktop-logo" src="/design/CLE/biogen.png" alt="Biogen">
+    <img class="desktop-footer" src="/lupus-footer.png" alt="Lupus Advisory Board">
+    <p class="show-time time"><span aria-hidden="true">&#8987;&#65038;</span> <span id="timer">Connecting…</span></p>
+    <h1 class="show-title"><span id="section" class="section-badge">CLE</span><span>Traffic Light Question</span></h1>
+    <p class="scan-label" id="scan-label">Scan the QR code to vote</p>
+    <a class="qr-frame" id="vote-link" aria-labelledby="scan-label" hidden><img id="qr" alt=""></a>
+    <p id="connection" class="screen-message" role="status" hidden>Connection interrupted. Reconnecting…</p>
+  </main>
+</body>
+</html>

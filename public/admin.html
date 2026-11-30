@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f3">
+  <title>Traffic Light Question · Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body class="admin-page">
+  <main class="admin-layout">
+    <form class="login-panel" id="login" hidden>
+      <img src="/design/CLE/biogen.png" alt="Biogen" width="105">
+      <h1>Voting dashboard</h1>
+      <label for="admin-code">Admin code</label>
+      <input id="admin-code" type="password" name="code" autocomplete="current-password" required>
+      <button class="primary" type="submit">Sign in</button>
+      <p class="notice" id="login-error" role="status"></p>
+    </form>
+    <p id="admin-loading" role="status">Connecting to the dashboard…</p>
+    <section id="dashboard" class="dashboard" hidden>
+      <div class="results-wrap">
+        <div class="wide-art results-art" data-section="CLE">
+          <img class="desktop-logo" src="/design/CLE/biogen.png" alt="Biogen">
+          <img class="desktop-footer" src="/lupus-footer.png" alt="Lupus Advisory Board">
+          <h1 class="section-badge results-title" id="results-title">CLE Results</h1>
+          <h2 class="results-phase" id="results-phase"></h2>
+          <div class="bars" id="bars"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <label>Section<select id="section"><option>CLE</option><option>SLE</option></select></label>
+        <label>Phase<select id="phase"></select></label>
+        <button class="primary" id="start" type="button">Start voting</button>
+        <button class="secondary" id="stop" type="button">Stop voting</button>
+        <a class="secondary screen-link" href="/screen" target="_blank" rel="noopener">Open QR screen</a>
+        <p id="session" class="session"></p>
+        <p id="result-total" class="result-total"></p>
+        <p id="admin-error" class="notice" role="status" hidden></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

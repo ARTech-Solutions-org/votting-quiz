@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f3">
+  <title>Traffic Light Question · Vote</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/vote.js"></script>
+</head>
+<body class="vote-page">
+  <main class="ballot" data-section="CLE">
+    <header class="ballot-header">
+      <p class="sr-only">Biogen Lupus Advisory Board</p>
+    </header>
+    <p class="vote-time time"><span aria-hidden="true">&#8987;&#65038;</span> <span id="timer">Connecting…</span></p>
+    <p class="section-badge vote-section" id="section"></p>
+    <h1 class="ballot-title"><span class="sr-only">Traffic Light Question</span></h1>
+    <p class="instructions">Global vs. Local Patient Journey<br>Interactive Discussion Board — Select a Color for Each Phase</p>
+    <section class="ballot-form" aria-labelledby="question">
+      <h2 id="question"></h2>
+      <div class="choices" id="choices"></div>
+      <div class="phase-nav">
+        <button class="secondary" id="back" type="button">Back</button>
+        <p id="progress"></p>
+        <button class="primary" id="next" type="button">Next</button>
+      </div>
+      <p class="notice vote-notice" id="vote-status" role="status"></p>
+    </section>
+    <section class="ballot-done" id="done" hidden>
+      <h2>Thank you for voting</h2>
+      <p>All five answers have been saved.</p>
+      <button class="secondary" id="review" type="button">Review answers</button>
+    </section>
+    <img class="mobile-footer" id="mobile-footer" alt="Biogen">
+  </main>
+</body>
+</html>

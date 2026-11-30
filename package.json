@@ -1,0 +1,17 @@
+{
+  "name": "lupus-traffic-light-voting",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-sqlite server.js",
+    "build": "node scripts/build.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "qrcode": "^1.5.4"
+  }
+}
