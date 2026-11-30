@@ -7,11 +7,14 @@ const adminCode = process.env.ADMIN_CODE;
 const productionDomain = process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const configuredOrigin = publicOrigin(process.env.PUBLIC_URL || (productionDomain ? 'https://' + productionDomain : ''));
 const sql = databaseUrl ? neon(databaseUrl) : undefined;
+const schemaPath = 'SET LOCAL search_path TO voting_quiz';
 let ready;
 
 async function query(statement, parameters = []) {
   ready ??= sql.transaction([
     sql.query('SELECT pg_advisory_xact_lock(60183124)'),
+    sql.query('CREATE SCHEMA IF NOT EXISTS voting_quiz'),
+    sql.query(schemaPath),
     ...schema.map((command) => sql.query(command)),
   ]).catch((error) => {
     ready = undefined;
@@ -19,7 +22,11 @@ async function query(statement, parameters = []) {
   });
   await ready;
   let index = 0;
-  return sql.query(statement.replaceAll('?', () => '$' + ++index), parameters);
+  const [, rows] = await sql.transaction([
+    sql.query(schemaPath),
+    sql.query(statement.replaceAll('?', () => '$' + ++index), parameters),
+  ]);
+  return rows;
 }
 
 const handle = sql && adminCode?.length >= 16 ? createHandler({
