@@ -28,16 +28,25 @@
           <h2 class="results-phase" id="results-phase"></h2>
           <div class="bars" id="bars"></div>
         </div>
-      </div>
-      <div class="controls">
-        <label>Section<select id="section"><option>CLE</option><option>SLE</option></select></label>
-        <label>Phase<select id="phase"></select></label>
-        <button class="primary" id="start" type="button">Start voting</button>
-        <button class="secondary" id="stop" type="button">Stop voting</button>
-        <a class="secondary screen-link" href="/screen" target="_blank" rel="noopener">Open QR screen</a>
-        <p id="session" class="session"></p>
-        <p id="result-total" class="result-total"></p>
-        <p id="admin-error" class="notice" role="status" hidden></p>
+        <details class="control-menu" id="control-menu">
+          <summary title="Voting controls">
+            <span aria-hidden="true">⋯</span><span class="sr-only">Voting controls</span>
+          </summary>
+          <div class="controls">
+            <div class="control-status">
+              <p id="session" class="session"></p>
+              <p id="result-total" class="result-total"></p>
+            </div>
+            <label>Section<select id="section"><option>CLE</option><option>SLE</option></select></label>
+            <label>Phase<select id="phase"></select></label>
+            <div class="control-actions">
+              <button class="primary" id="start" type="button">Start voting</button>
+              <button class="secondary" id="stop" type="button">Stop voting</button>
+            </div>
+            <a class="secondary screen-link" href="/screen" target="_blank" rel="noopener">Open QR screen</a>
+            <p id="admin-error" class="notice" role="status" hidden></p>
+          </div>
+        </details>
       </div>
     </section>
   </main>

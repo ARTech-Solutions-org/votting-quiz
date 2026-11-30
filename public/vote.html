@@ -13,21 +13,28 @@
     <header class="ballot-header">
       <p class="sr-only">Biogen Lupus Advisory Board</p>
     </header>
-    <p class="vote-time time"><span aria-hidden="true">&#8987;&#65038;</span> <span id="timer">Connecting…</span></p>
-    <p class="section-badge vote-section" id="section"></p>
+    <div class="ballot-meta">
+      <p class="section-badge vote-section" id="section"></p>
+      <p class="vote-time time"><span aria-hidden="true">&#8987;&#65038;</span> <span id="timer">Connecting…</span></p>
+    </div>
     <h1 class="ballot-title"><span class="sr-only">Traffic Light Question</span></h1>
-    <p class="instructions">Global vs. Local Patient Journey<br>Interactive Discussion Board — Select a Color for Each Phase</p>
     <section class="ballot-form" aria-labelledby="question">
-      <h2 id="question" tabindex="-1"></h2>
-      <div class="choices" id="choices"></div>
-      <div class="phase-nav">
-        <button class="secondary" id="back" type="button">Back</button>
+      <div class="ballot-progress">
         <p id="progress"></p>
-        <button class="primary" id="next" type="button">Next</button>
+        <progress id="answers-progress" max="5" value="0" aria-label="Answers saved"></progress>
+      </div>
+      <div id="question-panel">
+        <h2 id="question" tabindex="-1"></h2>
+        <div class="choices" id="choices"></div>
       </div>
       <p class="notice vote-notice" id="vote-status" role="status"></p>
+      <div class="phase-nav">
+        <button class="secondary" id="back" type="button">Back</button>
+        <button class="primary" id="next" type="button">Next</button>
+      </div>
     </section>
     <section class="ballot-done" id="done" hidden>
+      <span class="finished-icon" aria-hidden="true">✓</span>
       <h2 tabindex="-1">Thank you for voting</h2>
       <p>All five answers have been saved.</p>
       <button class="secondary" id="review" type="button">Review answers</button>

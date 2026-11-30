@@ -5,58 +5,80 @@ const section = location.pathname.replace(/\/+$/, '').split('/').pop().toUpperCa
 const phases = sections[section];
 const endpoint = '/api/vote/' + section;
 const choices = find('#choices');
+const question = find('#question');
+const questionPanel = find('#question-panel');
+const form = find('.ballot-form');
+const done = find('#done');
 const back = find('#back');
 const next = find('#next');
 const status = find('#vote-status');
+const progress = find('#answers-progress');
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let state;
 let phase = 0;
-let pendingAnswer;
+let renderedPhase;
+let buttons = [];
+let pending;
 let connected = false;
 let complete = false;
 let requestVersion = 0;
+let phaseAnimation;
 
 find('.ballot').dataset.section = section;
 find('#section').textContent = section;
 find('#mobile-footer').src = '/design/' + section + '/mobile-footer.png';
 document.title = section + ' · Traffic Light Question';
 
-const buttons = answers.map(({ id, label }) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'choice ' + id;
-  const dot = document.createElement('span');
-  dot.className = 'choice-dot';
-  dot.setAttribute('aria-hidden', 'true');
-  const text = document.createElement('span');
-  text.textContent = label;
-  button.append(dot, text);
-  button.addEventListener('click', () => save(id));
-  choices.append(button);
-  return { id, button };
-});
+function renderChoices() {
+  buttons = answers.map(({ id, label }) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'choice ' + id;
+    const dot = document.createElement('span');
+    dot.className = 'choice-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = label;
+    button.append(dot, text);
+    button.addEventListener('click', () => save(id));
+    return { id, button };
+  });
+  choices.replaceChildren(...buttons.map(({ button }) => button));
+  renderedPhase = phase;
+}
 
 function renderTime() {
   const active = state?.open && state.section === section;
   const seconds = secondsLeft(state);
   const timer = find('#timer');
-  if (!state) timer.textContent = connected ? 'Connecting…' : 'Waiting for connection';
-  else if (!active) timer.textContent = 'Waiting for the host to open ' + section;
-  else if (state.endsAt === null) timer.textContent = 'Starting your session…';
-  else timer.textContent = seconds ? clockLabel(seconds) : 'Your five minutes are up';
-
-  for (const { button } of buttons) button.disabled = !connected || !active || !seconds || !!pendingAnswer;
+  const message = !state ? 'Connecting…'
+    : !active ? 'Waiting for host'
+    : state.endsAt === null ? 'Starting your session…'
+    : seconds ? clockLabel(seconds) : 'Your five minutes are up';
+  if (timer.textContent !== message) timer.textContent = message;
+  for (const { button } of buttons) button.disabled = !connected || !active || !seconds || !!pending;
 }
 
 function render() {
   const selected = state?.votes[phase];
-  find('.ballot-form').hidden = complete;
-  find('#done').hidden = !complete;
-  find('#question').textContent = phases[phase];
-  find('#progress').textContent = 'Phase ' + (phase + 1) + ' of ' + phases.length;
-  back.disabled = !!pendingAnswer || phase === 0;
+  const saving = pending?.phase === phase ? pending.answer : undefined;
+  form.hidden = complete;
+  done.hidden = !complete;
+  if (renderedPhase !== phase) {
+    question.textContent = phases[phase];
+    find('#progress').textContent = 'Phase ' + (phase + 1) + ' of ' + phases.length;
+    renderChoices();
+  }
+  progress.max = phases.length;
+  progress.value = Object.keys(state?.votes ?? {}).length;
+  back.hidden = phase === 0;
+  back.disabled = !!pending;
+  next.hidden = !selected || !!pending;
   next.textContent = phase === phases.length - 1 ? 'Finish' : 'Next';
-  next.disabled = !!pendingAnswer || !selected;
-  for (const { id, button } of buttons) button.setAttribute('aria-pressed', String(id === (pendingAnswer ?? selected)));
+  for (const { id, button } of buttons) {
+    button.setAttribute('aria-pressed', String(id === (saving ?? selected)));
+    button.toggleAttribute('data-saving', id === saving);
+  }
   renderTime();
 }
 
@@ -68,17 +90,17 @@ function accept(latest) {
   }
   state = withClock(latest);
   connected = true;
-  render();
 }
 
 async function refresh() {
-  if (pendingAnswer) return;
+  if (pending) return;
   const version = requestVersion;
   try {
     const latest = await api(endpoint);
     if (version !== requestVersion) return;
     if (!connected) status.textContent = '';
     accept(latest);
+    render();
   } catch (error) {
     if (version !== requestVersion) return;
     connected = false;
@@ -88,36 +110,44 @@ async function refresh() {
 }
 
 async function save(answer) {
-  pendingAnswer = answer;
+  pending = { phase, answer };
   requestVersion++;
   status.textContent = 'Saving your answer…';
   render();
   try {
-    accept(await api(endpoint, { phase, answer }));
-    advance();
-    status.textContent = 'Answer saved.';
-    const heading = complete ? find('#done h2') : find('#question');
-    heading.focus({ preventScroll: true });
+    const saved = await api(endpoint, pending);
+    pending = undefined;
+    accept(saved);
+    advance('Answer saved.');
   } catch (error) {
+    pending = undefined;
     status.textContent = error.status ? error.message : 'Could not save your answer. Try again.';
-  } finally {
-    pendingAnswer = undefined;
     render();
   }
 }
 
-function moveTo(index) {
+function moveTo(index, message = '') {
+  const offset = index < phase ? -12 : 12;
   phase = index;
-  status.textContent = '';
+  status.textContent = message;
   render();
+  const panel = complete ? done : questionPanel;
+  panel.querySelector('h2').focus({ preventScroll: true });
+  phaseAnimation?.cancel();
+  if (!motionPreference.matches && typeof panel.animate === 'function') {
+    phaseAnimation = panel.animate([
+      { opacity: 0, transform: 'translateY(' + offset + 'px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 240, easing: 'cubic-bezier(.2,.75,.25,1)' });
+  }
 }
 
 back.addEventListener('click', () => moveTo(phase - 1));
-function advance() {
+function advance(message) {
   if (phase === phases.length - 1) complete = true;
-  moveTo(complete ? phase : phase + 1);
+  moveTo(complete ? phase : phase + 1, message);
 }
-next.addEventListener('click', advance);
+next.addEventListener('click', () => advance());
 find('#review').addEventListener('click', () => {
   complete = false;
   moveTo(0);

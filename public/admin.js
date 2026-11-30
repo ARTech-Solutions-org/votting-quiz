@@ -7,6 +7,8 @@ const section = find('#section');
 const phase = find('#phase');
 const start = find('#start');
 const stop = find('#stop');
+const menu = find('#control-menu');
+const menuButton = menu.querySelector('summary');
 const adminError = find('#admin-error');
 const loading = find('#admin-loading');
 const bars = answers.map(({ id, label }) => {
@@ -23,6 +25,7 @@ let requestVersion = 0;
 
 function showLogin() {
   state = undefined;
+  menu.open = false;
   loading.hidden = true;
   dashboard.hidden = true;
   login.hidden = false;
@@ -146,4 +149,13 @@ section.addEventListener('change', () => {
 phase.addEventListener('change', renderResults);
 start.addEventListener('click', () => changeSession('start'));
 stop.addEventListener('click', () => changeSession('stop'));
+document.addEventListener('click', (event) => {
+  if (menu.open && !menu.contains(event.target)) menu.open = false;
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menu.open) {
+    menu.open = false;
+    menuButton.focus();
+  }
+});
 polling(refresh);
