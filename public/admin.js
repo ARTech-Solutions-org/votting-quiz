@@ -1,5 +1,5 @@
 import { answers, sections } from './questions.js';
-import { api, clockLabel, find, polling, secondsLeft, withClock } from './shared.js';
+import { api, find, polling } from './shared.js';
 
 const login = find('#login');
 const dashboard = find('#dashboard');
@@ -34,13 +34,12 @@ function loadPhases() {
 
 function renderToolbar() {
   if (!state) return;
-  const remaining = secondsLeft(state);
-  find('#session').textContent = remaining
-    ? state.section + ' live · ' + clockLabel(remaining)
+  find('#session').textContent = state.open
+    ? state.section + ' live · 5 min per participant'
     : 'Voting closed';
-  start.disabled = busy || (remaining > 0 && state.section === section.value);
-  start.textContent = remaining > 0 && state.section !== section.value ? 'Switch to ' + section.value : 'Start ' + section.value;
-  stop.disabled = busy || !remaining;
+  start.disabled = busy || (state.open && state.section === section.value);
+  start.textContent = state.open && state.section !== section.value ? 'Switch to ' + section.value : 'Start ' + section.value;
+  stop.disabled = busy || !state.open;
 }
 
 function renderResults() {
@@ -71,7 +70,7 @@ function accept(latest) {
     section.value = latest.section;
     loadPhases();
   }
-  state = withClock(latest);
+  state = latest;
   loading.hidden = true;
   login.hidden = true;
   dashboard.hidden = false;
@@ -147,5 +146,4 @@ section.addEventListener('change', () => {
 phase.addEventListener('change', renderResults);
 start.addEventListener('click', () => changeSession('start'));
 stop.addEventListener('click', () => changeSession('stop'));
-setInterval(renderToolbar, 250);
 polling(refresh);

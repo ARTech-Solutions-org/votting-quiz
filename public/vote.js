@@ -1,7 +1,7 @@
 import { answers, sections } from './questions.js';
-import { api, countdown, find, polling, secondsLeft, withClock } from './shared.js';
+import { api, clockLabel, find, polling, secondsLeft, withClock } from './shared.js';
 
-const section = location.pathname.split('/').at(-1).toUpperCase();
+const section = location.pathname.replace(/\/+$/, '').split('/').pop().toUpperCase();
 const phases = sections[section];
 const endpoint = '/api/vote/' + section;
 const choices = find('#choices');
@@ -10,7 +10,7 @@ const next = find('#next');
 const status = find('#vote-status');
 let state;
 let phase = 0;
-let saving = false;
+let pendingAnswer;
 let connected = false;
 let complete = false;
 let requestVersion = 0;
@@ -36,9 +36,15 @@ const buttons = answers.map(({ id, label }) => {
 });
 
 function renderTime() {
-  find('#timer').textContent = countdown(state, section);
-  const open = connected && state?.section === section && secondsLeft(state) > 0;
-  for (const { button } of buttons) button.disabled = !open || saving;
+  const active = state?.open && state.section === section;
+  const seconds = secondsLeft(state);
+  const timer = find('#timer');
+  if (!state) timer.textContent = connected ? 'Connecting…' : 'Waiting for connection';
+  else if (!active) timer.textContent = 'Waiting for the host to open ' + section;
+  else if (state.endsAt === null) timer.textContent = 'Starting your session…';
+  else timer.textContent = seconds ? clockLabel(seconds) : 'Your five minutes are up';
+
+  for (const { button } of buttons) button.disabled = !connected || !active || !seconds || !!pendingAnswer;
 }
 
 function render() {
@@ -47,10 +53,10 @@ function render() {
   find('#done').hidden = !complete;
   find('#question').textContent = phases[phase];
   find('#progress').textContent = 'Phase ' + (phase + 1) + ' of ' + phases.length;
-  back.disabled = saving || phase === 0;
+  back.disabled = !!pendingAnswer || phase === 0;
   next.textContent = phase === phases.length - 1 ? 'Finish' : 'Next';
-  next.disabled = saving || !selected;
-  for (const { id, button } of buttons) button.setAttribute('aria-pressed', String(id === selected));
+  next.disabled = !!pendingAnswer || !selected;
+  for (const { id, button } of buttons) button.setAttribute('aria-pressed', String(id === (pendingAnswer ?? selected)));
   renderTime();
 }
 
@@ -66,33 +72,36 @@ function accept(latest) {
 }
 
 async function refresh() {
-  if (saving) return;
+  if (pendingAnswer) return;
   const version = requestVersion;
   try {
     const latest = await api(endpoint);
     if (version !== requestVersion) return;
     if (!connected) status.textContent = '';
     accept(latest);
-  } catch {
+  } catch (error) {
     if (version !== requestVersion) return;
     connected = false;
-    status.textContent = 'Connection interrupted. Reconnecting…';
+    status.textContent = error.status === 503 ? error.message : 'Connection interrupted. Reconnecting…';
     render();
   }
 }
 
 async function save(answer) {
-  saving = true;
+  pendingAnswer = answer;
   requestVersion++;
-  status.textContent = '';
+  status.textContent = 'Saving your answer…';
   render();
   try {
     accept(await api(endpoint, { phase, answer }));
+    advance();
     status.textContent = 'Answer saved.';
+    const heading = complete ? find('#done h2') : find('#question');
+    heading.focus({ preventScroll: true });
   } catch (error) {
     status.textContent = error.status ? error.message : 'Could not save your answer. Try again.';
   } finally {
-    saving = false;
+    pendingAnswer = undefined;
     render();
   }
 }
@@ -104,10 +113,11 @@ function moveTo(index) {
 }
 
 back.addEventListener('click', () => moveTo(phase - 1));
-next.addEventListener('click', () => {
+function advance() {
   if (phase === phases.length - 1) complete = true;
   moveTo(complete ? phase : phase + 1);
-});
+}
+next.addEventListener('click', advance);
 find('#review').addEventListener('click', () => {
   complete = false;
   moveTo(0);

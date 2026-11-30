@@ -6,14 +6,20 @@ export async function api(path, data) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   };
-  const response = await fetch(path, { ...options, signal: AbortSignal.timeout(8000) });
-  const payload = await response.json();
-  if (!response.ok) {
-    const error = new Error(payload.error);
-    error.status = response.status;
-    throw error;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(path, { ...options, signal: controller.signal });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      const error = new Error(payload.error || 'The voting service returned an error. Try again.');
+      error.status = response.status;
+      throw error;
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
   }
-  return payload;
 }
 
 export function polling(refresh) {
@@ -40,11 +46,4 @@ export function clockLabel(seconds) {
   if (seconds === 300) return '5 minutes left';
   const minutes = Math.floor(seconds / 60);
   return minutes + ':' + String(seconds % 60).padStart(2, '0') + ' left';
-}
-
-export function countdown(state, section = state?.section) {
-  if (!state) return 'Connecting…';
-  if (!state.endsAt || state.section !== section) return 'Waiting for voting';
-  const seconds = secondsLeft(state);
-  return seconds ? clockLabel(seconds) : 'Voting closed';
 }

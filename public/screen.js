@@ -1,4 +1,4 @@
-import { api, countdown, find, polling, withClock } from './shared.js';
+import { api, find, polling } from './shared.js';
 
 const art = find('.show-art');
 const link = find('#vote-link');
@@ -22,12 +22,10 @@ polling(async () => {
       qr.src = '/qr/' + section + '.png?origin=' + encodeURIComponent(latest.origin);
       link.replaceChildren(qr);
     }
-    state = withClock(latest);
+    state = latest;
     connection.hidden = true;
-    timer.textContent = countdown(state);
+    timer.textContent = state.open ? '5 minutes to vote' : 'Waiting for voting';
   } catch {
     connection.hidden = false;
   }
 });
-
-setInterval(() => { timer.textContent = countdown(state); }, 250);

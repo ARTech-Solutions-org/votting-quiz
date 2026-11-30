@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { answers, sections } from './public/questions.js';
 
 const sessionLifetime = 12 * 60 * 60;
-const duration = 5 * 60 * 1000;
+const voteDuration = 5 * 60 * 1000;
 
 export const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -103,11 +103,18 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
             throw new RequestError(400, 'Choose a valid phase and answer.');
           }
           if (!(await store.saveVote(section, phase, voter, answer, Date.now()))) {
-            throw new RequestError(409, 'Voting is closed for this section.');
+            const ballot = await store.ballot(section, voter);
+            const expired = ballot.open && ballot.section === section && ballot.endsAt && ballot.endsAt <= ballot.now;
+            throw new RequestError(409, expired ? 'Your five minutes are up.' : 'Voting is closed or your session has changed.');
           }
         }
+        let ballot = await store.ballot(section, voter);
+        if (method === 'GET' && ballot.open && ballot.section === section && ballot.endsAt === null) {
+          await store.joinRound(section, voter, Date.now() + voteDuration);
+          ballot = await store.ballot(section, voter);
+        }
         const headers = voter === existing ? {} : setCookie(request, 'traffic_voter', voter, 365 * 24 * 60 * 60);
-        return json({ ...(await store.state()), votes: await store.votes(section, voter) }, 200, headers);
+        return json(ballot, 200, headers);
       }
       if (method === 'POST' && pathname === '/api/admin/login') {
         const { code } = await body(request);
@@ -133,9 +140,9 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
           const { action, section } = await body(request);
           const now = Date.now();
           if (action === 'start' && typeof section === 'string' && Object.hasOwn(sections, section)) {
-            await store.start(section, now, duration);
+            await store.start(section, now);
           } else if (action === 'stop') {
-            await store.stop(now);
+            await store.stop();
           } else {
             throw new RequestError(400, 'Choose a valid voting section or action.');
           }
