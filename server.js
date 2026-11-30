@@ -39,7 +39,7 @@ function voterOrigin(request) {
   return address ? 'http://' + address + ':' + server.address().port : origin.origin;
 }
 
-function query(sql, parameters) {
+function query(sql, parameters = []) {
   if (!statements.has(sql)) statements.set(sql, db.prepare(sql));
   return statements.get(sql).all(...parameters);
 }
