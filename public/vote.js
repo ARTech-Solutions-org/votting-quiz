@@ -14,7 +14,7 @@ const next = find('#next');
 const status = find('#vote-status');
 const progress = find('#answers-progress');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
-const selectionFeedbackDuration = 230;
+const selectionFeedbackDuration = 490;
 let state;
 let phase = 0;
 let renderedPhase;

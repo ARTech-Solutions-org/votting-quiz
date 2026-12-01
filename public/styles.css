@@ -362,7 +362,7 @@ button:disabled { cursor: default; }
   background: var(--answer-color);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 200ms cubic-bezier(.2,.75,.25,1);
+  transition: transform 450ms cubic-bezier(.2,.75,.25,1);
 }
 .choice-dot {
   width: calc(100% + 1.35cqw);
@@ -372,7 +372,7 @@ button:disabled { cursor: default; }
   background: var(--answer-color);
 }
 .choice:not(:disabled):active { transform: scale(.985); }
-.choice[aria-pressed='true'] { color: #fff; }
+.choice[aria-pressed='true'] { color: #fff; transition-delay: 140ms, 0s, 0s; }
 .choice[aria-pressed='true']::before { transform: scaleX(1); }
 .choice.yellow[aria-pressed='true'] { color: #302909; }
 @media (hover: hover) and (pointer: fine) {
