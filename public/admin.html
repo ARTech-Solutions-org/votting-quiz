@@ -27,6 +27,22 @@
           <h1 class="section-badge results-title" id="results-title">CLE Results</h1>
           <h2 class="results-phase" id="results-phase"></h2>
           <div class="bars" id="bars"></div>
+          <section class="results-overview" id="results-overview" aria-labelledby="results-phase" hidden>
+            <ul class="results-legend" aria-label="Answer colors">
+              <li class="green">Reflects local practice</li>
+              <li class="yellow">Partially reflects</li>
+              <li class="red">Differs from local practice</li>
+            </ul>
+            <div id="overview-phases"></div>
+          </section>
+          <template id="phase-result-template">
+            <article class="phase-result">
+              <header class="phase-result-heading">
+                <h3></h3>
+                <p></p>
+              </header>
+            </article>
+          </template>
         </div>
         <details class="control-menu" id="control-menu">
           <summary title="Voting controls">
@@ -37,8 +53,14 @@
               <p class="session">5 min per participant</p>
               <p id="result-total" class="result-total"></p>
             </div>
-            <label>Section<select id="section"><option>CLE</option><option>SLE</option></select></label>
-            <label>Phase<select id="phase"></select></label>
+            <div class="control-field">
+              <label for="section">Section</label>
+              <select id="section"><option>CLE</option><option>SLE</option></select>
+            </div>
+            <div class="control-field">
+              <label for="phase">Phase</label>
+              <select id="phase"></select>
+            </div>
             <a class="secondary screen-link" id="screen-link" href="/screen?section=cle" target="_blank" rel="noopener">Open CLE QR screen</a>
             <p id="admin-error" class="notice" role="status" hidden></p>
           </div>

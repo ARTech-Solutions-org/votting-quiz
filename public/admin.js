@@ -10,17 +10,27 @@ const menu = find('#control-menu');
 const menuButton = menu.querySelector('summary');
 const adminError = find('#admin-error');
 const loading = find('#admin-loading');
-const bars = answers.map(({ id, label }) => {
-  const bar = document.createElement('div');
-  bar.className = 'bar ' + id;
-  bar.innerHTML = '<span class="bar-fill"></span><span class="bar-value"></span>';
-  bar.setAttribute('role', 'img');
-  find('#bars').append(bar);
-  return { id, label, bar, value: bar.querySelector('.bar-value') };
-});
+const resultsArt = find('.results-art');
+const singleChart = find('#bars');
+const overview = find('#results-overview');
+const overviewPhases = find('#overview-phases');
+const phaseTemplate = find('#phase-result-template');
+const singleBars = createBars(singleChart);
+let overviewCards = [];
 let state;
 let busy = false;
 let requestVersion = 0;
+
+function createBars(container) {
+  return answers.map(({ id, label }) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar ' + id;
+    bar.innerHTML = '<span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"></span>';
+    bar.setAttribute('role', 'img');
+    container.append(bar);
+    return { id, label, bar, value: bar.querySelector('.bar-value') };
+  });
+}
 
 function showLogin() {
   state = undefined;
@@ -31,21 +41,20 @@ function showLogin() {
 }
 
 function loadPhases() {
-  phase.replaceChildren(...sections[section.value].map((name, index) => new Option(name, index)));
+  const previous = phase.value || '0';
+  const names = sections[section.value];
+  phase.replaceChildren(new Option('All phases', 'all'), ...names.map((name, index) => new Option(name, index)));
+  phase.value = previous === 'all' || names[Number(previous)] ? previous : '0';
+  overviewCards = names.map((name) => {
+    const card = phaseTemplate.content.firstElementChild.cloneNode(true);
+    card.querySelector('h3').textContent = name;
+    return { card, count: card.querySelector('p'), bars: createBars(card) };
+  });
+  overviewPhases.replaceChildren(...overviewCards.map(({ card }) => card));
 }
 
-function renderResults() {
-  if (!state) return;
-  const selected = section.value;
-  const selectedPhase = Number(phase.value);
-  const rows = state.results.filter((row) => row.section === selected && row.phase === selectedPhase);
+function renderBars(bars, rows) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
-  find('.results-art').dataset.section = selected;
-  find('#results-title').textContent = selected + ' Results';
-  find('#results-phase').textContent = sections[selected][selectedPhase];
-  find('#result-total').textContent = total + (total === 1 ? ' response' : ' responses');
-  screenLink.href = '/screen?section=' + selected.toLowerCase();
-  screenLink.textContent = 'Open ' + selected + ' QR screen';
   for (const { id, bar, label, value } of bars) {
     const count = rows.find((row) => row.answer === id)?.count ?? 0;
     const percent = total ? 100 * count / total : 0;
@@ -55,6 +64,39 @@ function renderResults() {
     bar.setAttribute('aria-label', label + ', ' + rounded + ', ' + count + (count === 1 ? ' vote' : ' votes'));
     value.textContent = rounded;
     value.title = label;
+  }
+  return total;
+}
+
+function responseCount(total) {
+  return total + (total === 1 ? ' response' : ' responses');
+}
+
+function renderResults() {
+  if (!state) return;
+  const selected = section.value;
+  const selectedPhase = Number(phase.value);
+  const showAll = phase.value === 'all';
+  const rows = state.results.filter((row) => row.section === selected);
+  resultsArt.dataset.section = selected;
+  resultsArt.dataset.view = showAll ? 'all' : 'single';
+  find('#results-title').textContent = selected + ' Results';
+  find('#results-phase').textContent = showAll ? 'All phases' : sections[selected][selectedPhase];
+  singleChart.hidden = showAll;
+  overview.hidden = !showAll;
+  screenLink.href = '/screen?section=' + selected.toLowerCase();
+  screenLink.textContent = 'Open ' + selected + ' QR screen';
+  if (showAll) {
+    let answersTotal = 0;
+    overviewCards.forEach(({ bars, count }, index) => {
+      const total = renderBars(bars, rows.filter((row) => row.phase === index));
+      count.textContent = responseCount(total);
+      answersTotal += total;
+    });
+    find('#result-total').textContent = answersTotal + (answersTotal === 1 ? ' answer' : ' answers');
+  } else {
+    const total = renderBars(singleBars, rows.filter((row) => row.phase === selectedPhase));
+    find('#result-total').textContent = responseCount(total);
   }
 }
 
