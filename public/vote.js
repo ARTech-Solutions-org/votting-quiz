@@ -14,6 +14,7 @@ const next = find('#next');
 const status = find('#vote-status');
 const progress = find('#answers-progress');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const selectionFeedbackDuration = 230;
 let state;
 let phase = 0;
 let renderedPhase;
@@ -77,7 +78,6 @@ function render() {
   next.textContent = phase === phases.length - 1 ? 'Finish' : 'Next';
   for (const { id, button } of buttons) {
     button.setAttribute('aria-pressed', String(id === (saving ?? selected)));
-    button.toggleAttribute('data-saving', id === saving);
   }
   renderTime();
 }
@@ -115,7 +115,10 @@ async function save(answer) {
   status.textContent = 'Saving your answer…';
   render();
   try {
-    const saved = await api(endpoint, pending);
+    const fill = motionPreference.matches
+      ? Promise.resolve()
+      : new Promise((resolve) => setTimeout(resolve, selectionFeedbackDuration));
+    const [saved] = await Promise.all([api(endpoint, pending), fill]);
     pending = undefined;
     accept(saved);
     advance('Answer saved.');
