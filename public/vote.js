@@ -13,6 +13,7 @@ const back = find('#back');
 const next = find('#next');
 const status = find('#vote-status');
 const progress = find('#answers-progress');
+const reviewNote = find('#review-note');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const selectionFeedbackDuration = 490;
 let state;
@@ -22,6 +23,7 @@ let buttons = [];
 let pending;
 let connected = false;
 let complete = false;
+let locked = false;
 let requestVersion = 0;
 let phaseAnimation;
 
@@ -52,10 +54,11 @@ function renderTime() {
   const seconds = secondsLeft(state);
   const timer = find('#timer');
   const message = !state ? 'Connecting…'
+    : locked ? 'Voting complete'
     : state.endsAt === null ? 'Starting your session…'
     : seconds ? clockLabel(seconds) : 'Your five minutes are up';
   if (timer.textContent !== message) timer.textContent = message;
-  for (const { button } of buttons) button.disabled = !connected || !seconds || !!pending;
+  for (const { button } of buttons) button.disabled = locked || !connected || !seconds || !!pending;
 }
 
 function render() {
@@ -63,6 +66,7 @@ function render() {
   const saving = pending?.phase === phase ? pending.answer : undefined;
   form.hidden = complete;
   done.hidden = !complete;
+  reviewNote.hidden = !locked || complete;
   if (renderedPhase !== phase) {
     question.textContent = phases[phase];
     find('#progress').textContent = 'Phase ' + (phase + 1) + ' of ' + phases.length;
@@ -86,9 +90,10 @@ function firstUnanswered(votes) {
 
 function accept(latest) {
   const reset = state && state.version !== latest.version;
+  const missing = firstUnanswered(latest.votes);
+  locked = missing === -1;
   if (!state || reset) {
-    const missing = firstUnanswered(latest.votes);
-    complete = missing === -1;
+    complete = locked;
     phase = complete ? 0 : missing;
   }
   if (reset) status.textContent = 'Voting was reset. Start again at the first phase.';
@@ -114,6 +119,7 @@ async function refresh() {
 }
 
 async function save(answer) {
+  if (locked || pending) return;
   pending = { phase, answer, version: state.version };
   requestVersion++;
   status.textContent = 'Saving your answer…';

@@ -499,6 +499,7 @@ button:disabled { cursor: default; }
 }
 .phase-nav > * { min-width: 4.25rem; }
 .phase-nav #next { margin-inline-start: auto; }
+.review-note { margin-bottom: .75rem; color: #40566e; font-size: .875rem; }
 .vote-notice { min-height: 1.2em; margin: .65rem 0 .5rem; color: #40566e; font-size: .875rem; }
 .ballot-done {
   padding: 1.2rem 1rem;

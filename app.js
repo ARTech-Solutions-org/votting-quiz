@@ -102,9 +102,13 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
               !Number.isSafeInteger(version) || version < 0) {
             throw new RequestError(400, 'Choose a valid phase and answer.');
           }
-          if (!(await store.saveVote(section, phase, voter, answer, version, Date.now()))) {
+          const phaseCount = sections[section].length;
+          if (!(await store.saveVote(section, phase, voter, answer, version, Date.now(), phaseCount))) {
             const ballot = await store.ballot(section, voter);
             if (ballot.version !== version) throw new RequestError(409, 'Voting was reset. Start again at the first phase.');
+            if (Object.keys(ballot.votes).length === phaseCount) {
+              throw new RequestError(409, 'Your completed answers are read-only.');
+            }
             if (ballot.endsAt === null) throw new RequestError(409, 'Reopen this page to start your voting session.');
             if (ballot.endsAt <= ballot.now) throw new RequestError(409, 'Your five minutes are up.');
             throw new RequestError(409, 'Answer the previous phases first.');

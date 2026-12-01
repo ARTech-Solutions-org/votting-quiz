@@ -7,6 +7,7 @@ export const schema = [
 ];
 
 export function votingStore(query, transaction, sectionLock = '') {
+  const voterLock = sectionLock ? sectionLock + ' FOR UPDATE OF session' : '';
   return {
     startVoterSession(section, voter, version, expiresAt) {
       // Keep round_opened_at for compatibility with existing voter sessions.
@@ -32,15 +33,26 @@ export function votingStore(query, transaction, sectionLock = '') {
         votes: Object.fromEntries(rows.filter(({ phase }) => phase !== null).map(({ phase, answer }) => [phase, answer])),
       };
     },
-    async saveVote(section, phase, voter, answer, version, now) {
-      const rows = await query(
-        'INSERT INTO votes (section, phase, voter, answer) SELECT ?, ?, ?, ? ' +
-        'WHERE EXISTS (SELECT 1 FROM ballot_versions AS ballot JOIN voter_sessions AS session ON session.section = ballot.section ' +
-        'WHERE ballot.section = ? AND ballot.version = ? AND session.voter = ? AND session.expires_at > ?' + sectionLock + ') ' +
-        'AND (SELECT COUNT(*) FROM votes WHERE section = ? AND voter = ? AND phase < ?) = ? ' +
-        'ON CONFLICT (section, phase, voter) DO UPDATE SET answer = excluded.answer RETURNING phase',
-        [section, phase, voter, answer, section, version, voter, now, section, voter, phase, phase]
-      );
+    async saveVote(section, phase, voter, answer, version, now, phaseCount) {
+      // Take the voter lock before reading the answer count so concurrent requests see completed ballots.
+      const [, rows] = await transaction([
+        [
+          'SELECT session.voter FROM ballot_versions AS ballot JOIN voter_sessions AS session ON session.section = ballot.section ' +
+          'WHERE ballot.section = ? AND ballot.version = ? AND session.voter = ?' + voterLock,
+          [section, version, voter],
+        ],
+        [
+          'INSERT INTO votes (section, phase, voter, answer) SELECT ?, ?, ?, ? ' +
+          'WHERE EXISTS (SELECT 1 FROM ballot_versions AS ballot JOIN voter_sessions AS session ON session.section = ballot.section ' +
+          'WHERE ballot.section = ? AND ballot.version = ? AND session.voter = ? AND session.expires_at > ?' + sectionLock + ') ' +
+          'AND (SELECT COUNT(*) FROM votes WHERE section = ? AND voter = ? AND phase < ?) = ? ' +
+          'ON CONFLICT (section, phase, voter) DO UPDATE SET answer = excluded.answer ' +
+          'WHERE votes.answer = excluded.answer OR ' +
+          '(SELECT COUNT(*) FROM votes AS saved WHERE saved.section = excluded.section AND saved.voter = excluded.voter) < ? ' +
+          'RETURNING phase',
+          [section, phase, voter, answer, section, version, voter, now, section, voter, phase, phase, phaseCount],
+        ],
+      ]);
       return rows.length > 0;
     },
     results() {
