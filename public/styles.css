@@ -147,6 +147,7 @@ button:disabled { cursor: default; }
   font-size: 3.55cqw;
   line-height: 1;
 }
+.bar-track { border-radius: inherit; }
 .bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
