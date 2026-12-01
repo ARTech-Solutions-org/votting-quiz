@@ -1,31 +1,30 @@
-import { api, find, polling } from './shared.js';
+import { api, find } from './shared.js';
 
 const art = find('.show-art');
 const link = find('#vote-link');
 const timer = find('#timer');
 const connection = find('#connection');
-let state;
+const section = new URLSearchParams(location.search).get('section')?.toLowerCase() === 'sle' ? 'sle' : 'cle';
+const name = section.toUpperCase();
 
-polling(async () => {
+art.dataset.section = name;
+find('#section').textContent = name;
+find('.desktop-logo').src = '/design/' + name + '/biogen.png';
+
+async function loadQr() {
   try {
-    const latest = await api('/api/screen');
-    if (state?.section !== latest.section || state?.origin !== latest.origin) {
-      const section = latest.section.toLowerCase();
-      art.dataset.section = latest.section;
-      find('#section').textContent = latest.section;
-      find('.desktop-logo').src = '/design/' + latest.section + '/biogen.png';
-      link.href = latest.origin + '/vote/' + section;
-      link.hidden = false;
-      const qr = new Image();
-      qr.id = 'qr';
-      qr.alt = '';
-      qr.src = '/qr/' + section + '.png?origin=' + encodeURIComponent(latest.origin);
-      link.replaceChildren(qr);
-    }
-    state = latest;
+    const { origin } = await api('/api/screen');
+    const qr = find('#qr');
+    qr.src = '/qr/' + section + '.png?origin=' + encodeURIComponent(origin);
+    await qr.decode();
+    link.href = origin + '/vote/' + section;
+    link.hidden = false;
     connection.hidden = true;
-    timer.textContent = state.open ? '5 minutes to vote' : 'Waiting for voting';
+    timer.textContent = '5 minutes to vote';
   } catch {
     connection.hidden = false;
+    setTimeout(loadQr, 2000);
   }
-});
+}
+
+loadQr();

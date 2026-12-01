@@ -34,16 +34,12 @@
           </summary>
           <div class="controls">
             <div class="control-status">
-              <p id="session" class="session"></p>
+              <p class="session">5 min per participant</p>
               <p id="result-total" class="result-total"></p>
             </div>
             <label>Section<select id="section"><option>CLE</option><option>SLE</option></select></label>
             <label>Phase<select id="phase"></select></label>
-            <div class="control-actions">
-              <button class="primary" id="start" type="button">Start voting</button>
-              <button class="secondary" id="stop" type="button">Stop voting</button>
-            </div>
-            <a class="secondary screen-link" href="/screen" target="_blank" rel="noopener">Open QR screen</a>
+            <a class="secondary screen-link" id="screen-link" href="/screen?section=cle" target="_blank" rel="noopener">Open CLE QR screen</a>
             <p id="admin-error" class="notice" role="status" hidden></p>
           </div>
         </details>

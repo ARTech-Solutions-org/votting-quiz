@@ -204,8 +204,7 @@ button:disabled { cursor: default; }
   from { opacity: 0; transform: translateY(-6px) scale(.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.control-status, .control-actions { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-.control-actions > * { flex: 1; }
+.control-status { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .controls label { display: grid; gap: .25rem; color: #375571; font-size: .875rem; }
 .controls select, .login-panel input {
   min-height: 2.75rem;

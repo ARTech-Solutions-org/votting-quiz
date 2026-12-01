@@ -49,15 +49,12 @@ function renderChoices() {
 }
 
 function renderTime() {
-  const active = state?.open && state.section === section;
   const seconds = secondsLeft(state);
   const timer = find('#timer');
   const message = !state ? 'Connecting…'
-    : !active ? 'Waiting for host'
-    : state.endsAt === null ? 'Starting your session…'
     : seconds ? clockLabel(seconds) : 'Your five minutes are up';
   if (timer.textContent !== message) timer.textContent = message;
-  for (const { button } of buttons) button.disabled = !connected || !active || !seconds || !!pending;
+  for (const { button } of buttons) button.disabled = !connected || !seconds || !!pending;
 }
 
 function render() {

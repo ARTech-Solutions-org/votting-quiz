@@ -30,7 +30,7 @@ async function query(statement, parameters = []) {
 }
 
 const handle = sql && adminCode?.length >= 16 ? createHandler({
-  store: votingStore(query, ' FOR SHARE'),
+  store: votingStore(query),
   adminCode,
   signingKey: process.env.SESSION_SECRET || adminCode,
   voterOrigin: (request) => configuredOrigin ?? new URL(request.url).origin,

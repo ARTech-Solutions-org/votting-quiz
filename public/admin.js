@@ -5,8 +5,7 @@ const login = find('#login');
 const dashboard = find('#dashboard');
 const section = find('#section');
 const phase = find('#phase');
-const start = find('#start');
-const stop = find('#stop');
+const screenLink = find('#screen-link');
 const menu = find('#control-menu');
 const menuButton = menu.querySelector('summary');
 const adminError = find('#admin-error');
@@ -35,16 +34,6 @@ function loadPhases() {
   phase.replaceChildren(...sections[section.value].map((name, index) => new Option(name, index)));
 }
 
-function renderToolbar() {
-  if (!state) return;
-  find('#session').textContent = state.open
-    ? state.section + ' live · 5 min per participant'
-    : 'Voting closed';
-  start.disabled = busy || (state.open && state.section === section.value);
-  start.textContent = state.open && state.section !== section.value ? 'Switch to ' + section.value : 'Start ' + section.value;
-  stop.disabled = busy || !state.open;
-}
-
 function renderResults() {
   if (!state) return;
   const selected = section.value;
@@ -55,6 +44,8 @@ function renderResults() {
   find('#results-title').textContent = selected + ' Results';
   find('#results-phase').textContent = sections[selected][selectedPhase];
   find('#result-total').textContent = total + (total === 1 ? ' response' : ' responses');
+  screenLink.href = '/screen?section=' + selected.toLowerCase();
+  screenLink.textContent = 'Open ' + selected + ' QR screen';
   for (const { id, bar, label, value } of bars) {
     const count = rows.find((row) => row.answer === id)?.count ?? 0;
     const percent = total ? 100 * count / total : 0;
@@ -65,14 +56,10 @@ function renderResults() {
     value.textContent = rounded;
     value.title = label;
   }
-  renderToolbar();
 }
 
 function accept(latest) {
-  if (!state) {
-    section.value = latest.section;
-    loadPhases();
-  }
+  if (!state) loadPhases();
   state = latest;
   loading.hidden = true;
   login.hidden = true;
@@ -126,29 +113,11 @@ login.addEventListener('submit', async (event) => {
   }
 });
 
-async function changeSession(action) {
-  busy = true;
-  requestVersion++;
-  report('');
-  renderToolbar();
-  try {
-    accept(await api('/api/admin/session', { action, section: section.value }));
-  } catch (error) {
-    if (error.status === 401) showLogin();
-    else report(error.status ? error.message : 'Connection interrupted. Try again.');
-  } finally {
-    busy = false;
-    renderToolbar();
-  }
-}
-
 section.addEventListener('change', () => {
   loadPhases();
   renderResults();
 });
 phase.addEventListener('change', renderResults);
-start.addEventListener('click', () => changeSession('start'));
-stop.addEventListener('click', () => changeSession('stop'));
 document.addEventListener('click', (event) => {
   if (menu.open && !menu.contains(event.target)) menu.open = false;
 });

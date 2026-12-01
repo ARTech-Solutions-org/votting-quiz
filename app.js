@@ -77,13 +77,12 @@ export function publicOrigin(value) {
 
 export function createHandler({ store, adminCode, signingKey, voterOrigin, clientAddress }) {
   const sign = (value) => createHmac('sha256', signingKey).update(value).digest('base64url');
-  const withResults = async () => ({ ...(await store.state()), results: await store.results() });
 
   return async function handle(request, pathname = new URL(request.url).pathname) {
     try {
       const { method } = request;
       if (method === 'GET' && pathname === '/api/screen') {
-        return json({ ...(await store.state()), origin: voterOrigin(request) });
+        return json({ origin: voterOrigin(request) });
       }
       const qr = pathname.match(/^\/qr\/(cle|sle)\.png$/);
       if (method === 'GET' && qr) {
@@ -104,13 +103,13 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
           }
           if (!(await store.saveVote(section, phase, voter, answer, Date.now()))) {
             const ballot = await store.ballot(section, voter);
-            const expired = ballot.open && ballot.section === section && ballot.endsAt && ballot.endsAt <= ballot.now;
-            throw new RequestError(409, expired ? 'Your five minutes are up.' : 'Voting is closed or your session has changed.');
+            const expired = ballot.endsAt !== null && ballot.endsAt <= ballot.now;
+            throw new RequestError(409, expired ? 'Your five minutes are up.' : 'Reopen this page to start your voting session.');
           }
         }
         let ballot = await store.ballot(section, voter);
-        if (method === 'GET' && ballot.open && ballot.section === section && ballot.endsAt === null) {
-          await store.joinRound(section, voter, Date.now() + voteDuration);
+        if (method === 'GET' && ballot.endsAt === null) {
+          await store.startVoterSession(section, voter, Date.now() + voteDuration);
           ballot = await store.ballot(section, voter);
         }
         const headers = voter === existing ? {} : setCookie(request, 'traffic_voter', voter, 365 * 24 * 60 * 60);
@@ -135,19 +134,7 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
         if (!(Number(expires) > Date.now() && signature && sameValue(signature, sign(expires)))) {
           throw new RequestError(401, 'Enter your admin code.');
         }
-        if (method === 'GET' && pathname === '/api/admin/results') return json(await withResults());
-        if (method === 'POST' && pathname === '/api/admin/session') {
-          const { action, section } = await body(request);
-          const now = Date.now();
-          if (action === 'start' && typeof section === 'string' && Object.hasOwn(sections, section)) {
-            await store.start(section, now);
-          } else if (action === 'stop') {
-            await store.stop();
-          } else {
-            throw new RequestError(400, 'Choose a valid voting section or action.');
-          }
-          return json(await withResults());
-        }
+        if (method === 'GET' && pathname === '/api/admin/results') return json({ results: await store.results() });
       }
       return json({ error: 'Page not found.' }, 404);
     } catch (error) {
