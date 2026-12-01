@@ -44,8 +44,20 @@ function query(sql, parameters = []) {
   return statements.get(sql).all(...parameters);
 }
 
+function transaction(commands) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const results = commands.map(([statement, parameters]) => query(statement, parameters));
+    db.exec('COMMIT');
+    return results;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 const handle = createHandler({
-  store: votingStore(query),
+  store: votingStore(query, transaction),
   adminCode,
   signingKey: process.env.SESSION_SECRET || randomBytes(32),
   voterOrigin,

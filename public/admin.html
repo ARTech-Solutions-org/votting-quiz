@@ -62,10 +62,22 @@
               <select id="phase"></select>
             </div>
             <a class="secondary screen-link" id="screen-link" href="/screen?section=cle" target="_blank" rel="noopener">Open CLE QR screen</a>
+            <button class="secondary danger-link" id="clear-votes" type="button">Clear votes</button>
             <p id="admin-error" class="notice" role="status" hidden></p>
           </div>
         </details>
       </div>
+      <dialog class="clear-dialog" id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description">
+        <form id="clear-form">
+          <h2 id="clear-title"></h2>
+          <p id="clear-description"></p>
+          <p class="notice" id="clear-error" role="status" hidden></p>
+          <div class="dialog-actions">
+            <button class="secondary" id="cancel-clear" type="button" autofocus>Cancel</button>
+            <button class="danger-button" id="confirm-clear" type="submit">Clear votes</button>
+          </div>
+        </form>
+      </dialog>
     </section>
   </main>
 </body>

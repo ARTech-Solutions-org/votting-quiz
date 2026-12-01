@@ -317,6 +317,33 @@ button:disabled { cursor: default; }
 .session { color: #0f5d9f; }
 .result-total { color: #455568; white-space: nowrap; }
 .controls .notice { color: #942126; }
+.controls .notice[data-kind='success'] { color: #0b6953; }
+.danger-link { border-color: #e2b7b9; color: #942126; }
+.danger-link:not(:disabled):hover { background: #fff1f1; }
+.clear-dialog {
+  width: min(26rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  border: 1px solid #d6e1eb;
+  border-radius: 1rem;
+  background: #fff;
+  color: #182737;
+  box-shadow: 0 12px 32px #18273722;
+}
+.clear-dialog::backdrop { background: #18273770; }
+.clear-dialog form { display: grid; gap: .85rem; }
+.clear-dialog h2 { font-size: 1.35rem; }
+.clear-dialog .notice { color: #942126; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .6rem; }
+.danger-button {
+  min-height: 2.75rem;
+  padding: .45rem .8rem;
+  border: 1px solid transparent;
+  border-radius: .45rem;
+  background: #a22229;
+  color: #fff;
+}
+.danger-button:hover:not(:disabled) { background: #871a20; }
+.danger-button:disabled { opacity: .6; }
 .login-panel {
   width: min(24rem, calc(100vw - 2rem));
   padding: 1.75rem;

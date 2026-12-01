@@ -10,7 +10,7 @@ const sql = databaseUrl ? neon(databaseUrl) : undefined;
 const schemaPath = 'SET LOCAL search_path TO voting_quiz';
 let ready;
 
-async function query(statement, parameters = []) {
+async function transaction(commands) {
   ready ??= sql.transaction([
     sql.query('SELECT pg_advisory_xact_lock(60183124)'),
     sql.query('CREATE SCHEMA IF NOT EXISTS voting_quiz'),
@@ -21,16 +21,23 @@ async function query(statement, parameters = []) {
     throw error;
   });
   await ready;
-  let index = 0;
-  const [, rows] = await sql.transaction([
+  const [, ...results] = await sql.transaction([
     sql.query(schemaPath),
-    sql.query(statement.replaceAll('?', () => '$' + ++index), parameters),
+    ...commands.map(([statement, parameters]) => {
+      let index = 0;
+      return sql.query(statement.replaceAll('?', () => '$' + ++index), parameters);
+    }),
   ]);
+  return results;
+}
+
+async function query(statement, parameters = []) {
+  const [rows] = await transaction([[statement, parameters]]);
   return rows;
 }
 
 const handle = sql && adminCode?.length >= 16 ? createHandler({
-  store: votingStore(query),
+  store: votingStore(query, transaction, ' FOR SHARE OF ballot'),
   adminCode,
   signingKey: process.env.SESSION_SECRET || adminCode,
   voterOrigin: (request) => configuredOrigin ?? new URL(request.url).origin,

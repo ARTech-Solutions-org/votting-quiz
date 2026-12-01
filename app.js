@@ -97,19 +97,25 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
         const existing = cookie(request, 'traffic_voter');
         const voter = /^[\da-f-]{36}$/.test(existing ?? '') ? existing : randomUUID();
         if (method === 'POST') {
-          const { phase, answer } = await body(request);
-          if (!Number.isInteger(phase) || !sections[section][phase] || !answers.some((option) => option.id === answer)) {
+          const { phase, answer, version = 0 } = await body(request);
+          if (!Number.isInteger(phase) || !sections[section][phase] || !answers.some((option) => option.id === answer) ||
+              !Number.isSafeInteger(version) || version < 0) {
             throw new RequestError(400, 'Choose a valid phase and answer.');
           }
-          if (!(await store.saveVote(section, phase, voter, answer, Date.now()))) {
+          if (!(await store.saveVote(section, phase, voter, answer, version, Date.now()))) {
             const ballot = await store.ballot(section, voter);
-            const expired = ballot.endsAt !== null && ballot.endsAt <= ballot.now;
-            throw new RequestError(409, expired ? 'Your five minutes are up.' : 'Reopen this page to start your voting session.');
+            if (ballot.version !== version) throw new RequestError(409, 'Voting was reset. Start again at the first phase.');
+            if (ballot.endsAt === null) throw new RequestError(409, 'Reopen this page to start your voting session.');
+            if (ballot.endsAt <= ballot.now) throw new RequestError(409, 'Your five minutes are up.');
+            throw new RequestError(409, 'Answer the previous phases first.');
           }
+          const ballot = await store.ballot(section, voter);
+          if (ballot.version !== version) throw new RequestError(409, 'Voting was reset. Start again at the first phase.');
+          return json(ballot);
         }
         let ballot = await store.ballot(section, voter);
-        if (method === 'GET' && ballot.endsAt === null) {
-          await store.startVoterSession(section, voter, Date.now() + voteDuration);
+        if (ballot.endsAt === null) {
+          await store.startVoterSession(section, voter, ballot.version, Date.now() + voteDuration);
           ballot = await store.ballot(section, voter);
         }
         const headers = voter === existing ? {} : setCookie(request, 'traffic_voter', voter, 365 * 24 * 60 * 60);
@@ -135,6 +141,14 @@ export function createHandler({ store, adminCode, signingKey, voterOrigin, clien
           throw new RequestError(401, 'Enter your admin code.');
         }
         if (method === 'GET' && pathname === '/api/admin/results') return json({ results: await store.results() });
+        if (method === 'POST' && pathname === '/api/admin/clear') {
+          const { section } = await body(request);
+          if (typeof section !== 'string' || !Object.hasOwn(sections, section)) {
+            throw new RequestError(400, 'Choose CLE or SLE.');
+          }
+          await store.clearVotes(section);
+          return json({ results: await store.results() });
+        }
       }
       return json({ error: 'Page not found.' }, 404);
     } catch (error) {

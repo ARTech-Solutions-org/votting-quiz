@@ -15,6 +15,12 @@ const singleChart = find('#bars');
 const overview = find('#results-overview');
 const overviewPhases = find('#overview-phases');
 const phaseTemplate = find('#phase-result-template');
+const clearButton = find('#clear-votes');
+const clearDialog = find('#clear-dialog');
+const clearForm = find('#clear-form');
+const cancelClear = find('#cancel-clear');
+const confirmClear = find('#confirm-clear');
+const clearError = find('#clear-error');
 const singleBars = createBars(singleChart);
 let overviewCards = [];
 let state;
@@ -34,6 +40,7 @@ function createBars(container) {
 
 function showLogin() {
   state = undefined;
+  clearDialog.close();
   menu.open = false;
   loading.hidden = true;
   dashboard.hidden = true;
@@ -43,8 +50,12 @@ function showLogin() {
 function loadPhases() {
   const previous = phase.value || '0';
   const names = sections[section.value];
-  phase.replaceChildren(new Option('All phases', 'all'), ...names.map((name, index) => new Option(name, index)));
-  phase.value = previous === 'all' || names[Number(previous)] ? previous : '0';
+  phase.replaceChildren(
+    new Option('All phases', 'all'),
+    new Option('Total', 'total'),
+    ...names.map((name, index) => new Option(name, index))
+  );
+  phase.value = [...phase.options].some((option) => option.value === previous) ? previous : '0';
   overviewCards = names.map((name) => {
     const card = phaseTemplate.content.firstElementChild.cloneNode(true);
     card.querySelector('h3').textContent = name;
@@ -56,7 +67,7 @@ function loadPhases() {
 function renderBars(bars, rows) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   for (const { id, bar, label, value } of bars) {
-    const count = rows.find((row) => row.answer === id)?.count ?? 0;
+    const count = rows.reduce((sum, row) => row.answer === id ? sum + row.count : sum, 0);
     const percent = total ? 100 * count / total : 0;
     const rounded = Math.round(percent) + '%';
     bar.style.setProperty('--percent', percent + '%');
@@ -68,8 +79,8 @@ function renderBars(bars, rows) {
   return total;
 }
 
-function responseCount(total) {
-  return total + (total === 1 ? ' response' : ' responses');
+function formatCount(total, noun = 'response') {
+  return total + ' ' + noun + (total === 1 ? '' : 's');
 }
 
 function renderResults() {
@@ -77,11 +88,13 @@ function renderResults() {
   const selected = section.value;
   const selectedPhase = Number(phase.value);
   const showAll = phase.value === 'all';
+  const showTotal = phase.value === 'total';
   const rows = state.results.filter((row) => row.section === selected);
   resultsArt.dataset.section = selected;
   resultsArt.dataset.view = showAll ? 'all' : 'single';
   find('#results-title').textContent = selected + ' Results';
-  find('#results-phase').textContent = showAll ? 'All phases' : sections[selected][selectedPhase];
+  find('#results-phase').textContent = showAll ? 'All phases'
+    : showTotal ? 'Total for all phases' : sections[selected][selectedPhase];
   singleChart.hidden = showAll;
   overview.hidden = !showAll;
   screenLink.href = '/screen?section=' + selected.toLowerCase();
@@ -90,13 +103,13 @@ function renderResults() {
     let answersTotal = 0;
     overviewCards.forEach(({ bars, count }, index) => {
       const total = renderBars(bars, rows.filter((row) => row.phase === index));
-      count.textContent = responseCount(total);
+      count.textContent = formatCount(total);
       answersTotal += total;
     });
-    find('#result-total').textContent = answersTotal + (answersTotal === 1 ? ' answer' : ' answers');
+    find('#result-total').textContent = formatCount(answersTotal, 'answer');
   } else {
-    const total = renderBars(singleBars, rows.filter((row) => row.phase === selectedPhase));
-    find('#result-total').textContent = responseCount(total);
+    const total = renderBars(singleBars, showTotal ? rows : rows.filter((row) => row.phase === selectedPhase));
+    find('#result-total').textContent = formatCount(total, showTotal ? 'answer' : 'response');
   }
 }
 
@@ -109,9 +122,10 @@ function accept(latest) {
   renderResults();
 }
 
-function report(message) {
+function report(message, kind = 'error') {
   adminError.textContent = message;
   adminError.hidden = !message;
+  adminError.dataset.kind = kind;
 }
 
 async function refresh() {
@@ -155,16 +169,56 @@ login.addEventListener('submit', async (event) => {
   }
 });
 
+clearButton.addEventListener('click', () => {
+  const selected = section.value;
+  confirmClear.value = selected;
+  find('#clear-title').textContent = 'Clear ' + selected + ' votes?';
+  find('#clear-description').textContent =
+    'This permanently deletes all answers for ' + selected + ' and restarts its five-minute voting sessions.';
+  clearError.hidden = true;
+  clearDialog.showModal();
+});
+cancelClear.addEventListener('click', () => clearDialog.close());
+clearDialog.addEventListener('cancel', (event) => {
+  if (busy) event.preventDefault();
+});
+clearForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  const selected = confirmClear.value;
+  busy = true;
+  requestVersion++;
+  confirmClear.disabled = true;
+  cancelClear.disabled = true;
+  clearError.hidden = true;
+  try {
+    accept(await api('/api/admin/clear', { section: selected }));
+    clearDialog.close();
+    delete adminError.dataset.connection;
+    report(selected + ' votes cleared.', 'success');
+  } catch (error) {
+    if (error.status === 401) showLogin();
+    else {
+      clearError.textContent = error.status ? error.message : 'Could not confirm the reset. Check the results before retrying.';
+      clearError.hidden = false;
+    }
+  } finally {
+    busy = false;
+    confirmClear.disabled = false;
+    cancelClear.disabled = false;
+  }
+});
+
 section.addEventListener('change', () => {
   loadPhases();
   renderResults();
 });
 phase.addEventListener('change', renderResults);
 document.addEventListener('click', (event) => {
-  if (menu.open && !menu.contains(event.target)) menu.open = false;
+  if (menu.open && !menu.contains(event.target) && !clearDialog.contains(event.target)) menu.open = false;
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && menu.open) {
+  if (event.key === 'Escape' && menu.open && !clearDialog.open) {
     menu.open = false;
     menuButton.focus();
   }

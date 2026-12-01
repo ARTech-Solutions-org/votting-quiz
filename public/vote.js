@@ -52,6 +52,7 @@ function renderTime() {
   const seconds = secondsLeft(state);
   const timer = find('#timer');
   const message = !state ? 'Connecting…'
+    : state.endsAt === null ? 'Starting your session…'
     : seconds ? clockLabel(seconds) : 'Your five minutes are up';
   if (timer.textContent !== message) timer.textContent = message;
   for (const { button } of buttons) button.disabled = !connected || !seconds || !!pending;
@@ -79,12 +80,18 @@ function render() {
   renderTime();
 }
 
+function firstUnanswered(votes) {
+  return phases.findIndex((_, index) => !votes[index]);
+}
+
 function accept(latest) {
-  if (!state) {
-    const firstUnanswered = phases.findIndex((_, index) => !latest.votes[index]);
-    complete = firstUnanswered === -1;
-    phase = complete ? 0 : firstUnanswered;
+  const reset = state && state.version !== latest.version;
+  if (!state || reset) {
+    const missing = firstUnanswered(latest.votes);
+    complete = missing === -1;
+    phase = complete ? 0 : missing;
   }
+  if (reset) status.textContent = 'Voting was reset. Start again at the first phase.';
   state = withClock(latest);
   connected = true;
 }
@@ -107,7 +114,7 @@ async function refresh() {
 }
 
 async function save(answer) {
-  pending = { phase, answer };
+  pending = { phase, answer, version: state.version };
   requestVersion++;
   status.textContent = 'Saving your answer…';
   render();
@@ -144,8 +151,11 @@ function moveTo(index, message = '') {
 
 back.addEventListener('click', () => moveTo(phase - 1));
 function advance(message) {
-  if (phase === phases.length - 1) complete = true;
-  moveTo(complete ? phase : phase + 1, message);
+  if (pending || !state?.votes[phase]) return;
+  const missing = firstUnanswered(state.votes);
+  complete = phase === phases.length - 1 && missing === -1;
+  const nextPhase = missing < 0 ? phase + 1 : Math.min(phase + 1, missing);
+  moveTo(complete ? phase : nextPhase, message);
 }
 next.addEventListener('click', () => advance());
 find('#review').addEventListener('click', () => {
